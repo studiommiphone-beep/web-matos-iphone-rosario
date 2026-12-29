@@ -68,7 +68,7 @@ module.exports = async (req, res) => {
         id: String(prod.id),
         title: `${prod.nombre} ${prod.specs ? '· ' + prod.specs : ''}`.slice(0, 250),
         description: estado === 'A pedido' ? 'Equipo a pedido' : (prod.condicion || ''),
-        picture_url: foto ? (foto.startsWith('http') ? foto : `${base}/${foto.replace(/^\//, '')}`) : undefined,
+        picture_url: foto && !foto.startsWith('data:') ? (foto.startsWith('http') ? foto : `${base}/${foto.replace(/^\//, '')}`) : undefined,
         category_id: 'phones',
         quantity: cantidad,
         currency_id: 'ARS',
