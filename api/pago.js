@@ -15,6 +15,7 @@
 //   SITE_URL         -> (opcional) https://matosiphonesrosario.com.ar
 // ============================================================
 const { leerCatalogo, cotizaciones, cotizacionDe, estadoDisp, sitioURL } = require('./_tienda');
+const { productosOnyx, esCopiaManualDeOnyx } = require('./_onyx');
 
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json');
@@ -30,7 +31,15 @@ module.exports = async (req, res) => {
     const pedidos = Array.isArray(body.items) ? body.items.slice(0, 10) : [];
     if (!pedidos.length) return res.status(400).json({ error: 'El carrito está vacío.' });
 
-    const [catalogo, cot] = await Promise.all([leerCatalogo(), cotizaciones()]);
+    const [catalogoPropio, cot] = await Promise.all([leerCatalogo(), cotizaciones()]);
+    // iPhones usados: SOLO los que ONYX tiene disponibles ahora mismo (consulta sin caché)
+    const pideIphoneOnyx = pedidos.some(p => Number(p.id) >= 900000000);
+    let onyx = [];
+    if (pideIphoneOnyx) {
+      try { onyx = await productosOnyx(catalogoPropio, { sinCache: true }); }
+      catch (e) { return res.status(503).json({ error: 'No pudimos confirmar el stock del equipo en este momento. Escribinos por WhatsApp y te lo reservamos.' }); }
+    }
+    const catalogo = [...onyx, ...(catalogoPropio || []).filter(p => !esCopiaManualDeOnyx(p))];
     const recargo = 1 + (Number(process.env.MP_RECARGO_PCT) || 0) / 100;
     const base = sitioURL(req);
     const items = [];
@@ -39,7 +48,11 @@ module.exports = async (req, res) => {
     for (const ped of pedidos) {
       const prod = (catalogo || []).find(p => String(p.id) === String(ped.id));
       const cantidad = Math.max(1, Math.min(10, parseInt(ped.cantidad, 10) || 1));
-      if (!prod) return res.status(409).json({ error: 'Uno de los equipos ya no está en el catálogo. Actualizá la página.' });
+      if (!prod) return res.status(409).json({ error: Number(ped.id) >= 900000000 ? 'Ese equipo se acaba de reservar. Actualizá la página o escribinos por WhatsApp.' : 'Uno de los equipos ya no está en el catálogo. Actualizá la página.' });
+      // iPhones cargados a mano (sin stock confirmado en vivo): no se cobran online
+      if (prod.categoria === 'iphone' && prod.fuente !== 'onyx') {
+        return res.status(409).json({ error: 'Para este equipo confirmamos stock y precio por WhatsApp antes de cobrar.' });
+      }
       const estado = estadoDisp(prod);
       if (estado === 'Sin stock') return res.status(409).json({ error: `${prod.nombre} (${prod.specs || ''}) se acaba de vender. Actualizá la página.`.replace(" ()", "") });
       if (estado === 'En Stock' && cantidad > Number(prod.stock)) {
@@ -61,7 +74,7 @@ module.exports = async (req, res) => {
         currency_id: 'ARS',
         unit_price: precioARS
       });
-      detalle.push({ id: prod.id, c: cantidad, usd: Number(prod.precioDirectoUSD), cot: dolar });
+      detalle.push({ id: prod.id, c: cantidad, usd: Number(prod.precioDirectoUSD), cot: dolar, n: prod.nombre, s: prod.specs || '', b: prod.bateria || '', k: Number(prod.costoBaseUSD) || 0, o: prod.onyxId || '' });
     }
 
     const referencia = `MATOS-${Date.now().toString(36).toUpperCase()}`;

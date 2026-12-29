@@ -8,6 +8,7 @@
 // ============================================================
 
 const { rechazar, passwordValida } = require('./_auth');
+const { productosOnyx, esCopiaManualDeOnyx } = require('./_onyx');
 
 // Campos internos que el público NUNCA debe ver (el costo deja ver tu margen).
 // El IMEI parcial (últimos dígitos) se sigue mostrando: va en el mensaje de WhatsApp
@@ -63,7 +64,11 @@ module.exports = async (req, res) => {
       const recordData = data.record ? data.record : data;
       // Con contraseña válida (panel admin) va todo; para el público, sin costos
       const esAdmin = process.env.ADMIN_PASSWORD && passwordValida(req);
-      return res.status(200).json(esAdmin ? recordData : versionPublica(recordData));
+      if (esAdmin) return res.status(200).json(recordData);
+      // Público: tu catálogo (accesorios, AirPods, sellados) + iPhones usados EN VIVO de ONYX
+      const propios = Array.isArray(recordData) ? recordData.filter(p => !esCopiaManualDeOnyx(p)) : [];
+      const onyx = await productosOnyx(recordData);
+      return res.status(200).json(versionPublica([...onyx, ...propios]));
     }
 
     // GUARDAR DATOS (PUT) — SIEMPRE requiere la contraseña del admin

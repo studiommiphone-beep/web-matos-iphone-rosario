@@ -90,7 +90,7 @@ module.exports = async (req, res) => {
       const precioUSD = Number(linea.usd) || (prod ? Number(prod.precioDirectoUSD) : 0);
       const brutoUSD = precioUSD * cantidad;
       const netoUSD = brutoUSD * (1 - comisionPct / 100);
-      const costoTotalUSD = prod ? (Number(prod.costoBaseUSD) || 0) * cantidad : 0;
+      const costoTotalUSD = prod ? (Number(prod.costoBaseUSD) || 0) * cantidad : (Number(linea.k) || 0) * cantidad;
 
       let descontado = 0;
       if (prod && estadoDisp(prod) === 'En Stock') {
@@ -103,17 +103,17 @@ module.exports = async (req, res) => {
       datosVentas.ventas.push({
         id: `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
         creada: Date.now(), fecha: hoy, origen: 'catalogo', productoId: prod ? prod.id : linea.id,
-        nombre: prod ? prod.nombre : `Producto ${linea.id}`, specs: prod ? (prod.specs || '') : '', imei: prod ? (prod.imei || '') : '',
+        nombre: prod ? prod.nombre : (linea.n || `Producto ${linea.id}`), specs: prod ? (prod.specs || '') : (linea.s || ''), imei: prod ? (prod.imei || '') : '',
         cantidad, proveedorId: '', proveedorNombre: '',
         cliente: nombreComprador, telefono,
-        notas: `Pago web Mercado Pago #${pago.id} · ${pago.external_reference || ''} · ${comprador.email || ''}${prod && estadoDisp(prod) === 'A pedido' ? ' · ⚠️ EQUIPO A PEDIDO: encargar al proveedor' : ''}`,
-        precioUSD, costoUSD: prod ? Number(prod.costoBaseUSD) || 0 : 0, gastosUSD: 0, cot,
+        notas: `Pago web Mercado Pago #${pago.id} · ${pago.external_reference || ''} · ${comprador.email || ''}${prod && estadoDisp(prod) === 'A pedido' ? ' · ⚠️ EQUIPO A PEDIDO: encargar al proveedor' : ''}${linea.o ? ' · ⚠️ EQUIPO DE ONYX: reservarlo YA en el portal de ONYX' : ''}`,
+        precioUSD, costoUSD: prod ? Number(prod.costoBaseUSD) || 0 : (Number(linea.k) || 0), gastosUSD: 0, cot,
         metodo, cuotas, recargoPct: 0, comisionPct,
         cripto: null,
         brutoUSD, brutoARS: brutoUSD * cot, netoUSD, costoTotalUSD,
         gananciaUSD: netoUSD - costoTotalUSD, valorCuotaARS: cuotas ? (brutoUSD * cot) / cuotas : 0,
-        condicion: prod ? (prod.condicion || '') : '', bateria: prod ? (prod.bateria || '') : '', garantia: prod ? (prod.garantia || '') : '',
-        nro: ++nro, descontoStock: descontado, financiado: null,
+        condicion: prod ? (prod.condicion || '') : '', bateria: prod ? (prod.bateria || '') : (linea.b || ''), garantia: prod ? (prod.garantia || '') : '',
+        nro: ++nro, descontoStock: descontado, financiado: null, proveedorOnyxId: linea.o || '',
         mercadoPago: true, mpPaymentId: pago.id, mpReferencia: pago.external_reference || ''
       });
     }
