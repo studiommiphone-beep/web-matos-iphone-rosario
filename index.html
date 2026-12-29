@@ -29,7 +29,7 @@
     "url": "https://matosiphonesrosario.com.ar/",
     "logo": "https://matosiphonesrosario.com.ar/Logo.png",
     "image": "https://matosiphonesrosario.com.ar/img/og-matos.jpg",
-    "telephone": "+54 9 341 323-0764",
+    "telephone": "+54 9 341 353-6175",
     "address": { "@type": "PostalAddress", "addressLocality": "Rosario", "addressRegion": "Santa Fe", "addressCountry": "AR" },
     "areaServed": "AR",
     "sameAs": ["https://www.instagram.com/matosiphonerosario/"]
@@ -1181,6 +1181,7 @@
             <p class="text-sm text-slate-500 mt-4 flex items-center gap-2">
               <i class="fa-solid fa-shield-halved text-slate-400"></i>${escapeHTML(textoGarantia(prod))}
             </p>
+            ${prod.envio ? `<p class="text-sm text-emerald-700 font-semibold mt-1.5 flex items-center gap-2"><i class="fa-solid fa-truck-fast text-emerald-500"></i>${escapeHTML(prod.envio)}</p>` : ''}
 
             <div class="mt-5">
               <div class="flex items-baseline gap-3">
@@ -1199,7 +1200,7 @@
               <button onclick="consultarProductoWhatsApp(${prod.id})" class="bg-emerald-500 hover:bg-emerald-600 text-white py-3.5 rounded-xl font-extrabold flex items-center justify-center">
                 <i class="fa-brands fa-whatsapp mr-2"></i>Consultar por WhatsApp
               </button>
-              ${mpActivo && estadoDisp(prod) !== 'Sin stock' ? `
+              ${mpActivo && estadoDisp(prod) !== 'Sin stock' && (prod.categoria !== 'iphone' || prod.fuente === 'onyx') ? `
                 <button onclick="pagarConMercadoPago([{ id: ${JSON.stringify(prod.id).replace(/"/g, '&quot;')}, cantidad: 1 }], this)" class="sm:col-span-2 bg-sky-500 hover:bg-sky-600 text-white py-3.5 rounded-xl font-extrabold flex items-center justify-center gap-2">
                   <i class="fa-solid fa-credit-card"></i>Comprar ahora con Mercado Pago
                 </button>

@@ -10,7 +10,7 @@
 // ============================================================
 
 const CONFIG = {
-  whatsapp: '5493413230764',
+  whatsapp: '5493413536175', // WhatsApp oficial de Matos Group
   instagram: 'https://www.instagram.com/matosiphonerosario/',
   dolarInicial: 1560,
   dolarOficialInicial: 1050,
